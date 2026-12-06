@@ -18,7 +18,8 @@ endif()
 execute_process(COMMAND "${CMAKE_COMMAND}" --install "${build_dir}"
     --prefix "${stage}/prefix" ${config_arg} COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND "${CMAKE_COMMAND}" -S "${source_dir}" -B "${stage}/consumer"
-    ${generator_args} "-DCMAKE_PREFIX_PATH=${stage}/prefix" COMMAND_ERROR_IS_FATAL ANY)
+    ${generator_args} "-DCMAKE_PREFIX_PATH=${stage}/prefix" "-Dlibcocoa_DIR=${libcocoa_dir}"
+    COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND "${CMAKE_COMMAND}" --build "${stage}/consumer" ${config_arg}
     COMMAND_ERROR_IS_FATAL ANY)
 if(CMAKE_HOST_WIN32)

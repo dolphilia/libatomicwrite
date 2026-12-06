@@ -18,6 +18,15 @@ include(CMakePackageConfigHelpers)
 
 add_library(atomicwrite ${atomicwrite_backend})
 add_library(atomicwrite::atomicwrite ALIAS atomicwrite)
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    if(NOT TARGET libcocoa::darwin_files)
+        find_package(libcocoa CONFIG REQUIRED)
+    endif()
+    target_link_libraries(atomicwrite PRIVATE libcocoa::darwin_files)
+    if(NOT BUILD_SHARED_LIBS)
+        set(atomicwrite_package_needs_libcocoa TRUE)
+    endif()
+endif()
 set_target_properties(atomicwrite PROPERTIES
     C_STANDARD 17
     C_STANDARD_REQUIRED YES

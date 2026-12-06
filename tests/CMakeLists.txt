@@ -23,6 +23,9 @@ else()
     add_executable(atomicwrite_fault_tests faults.c test_support.c ../${atomicwrite_backend})
     target_include_directories(atomicwrite_fault_tests PRIVATE . ../include)
     target_compile_definitions(atomicwrite_fault_tests PRIVATE ATOMICWRITE_TEST_SYSCALLS)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+        target_link_libraries(atomicwrite_fault_tests PRIVATE libcocoa::darwin_files)
+    endif()
 
     set_target_properties(atomicwrite_tests atomicwrite_process_tests atomicwrite_fault_tests
         PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
@@ -53,6 +56,7 @@ if(NOT CMAKE_CROSSCOMPILING)
             "-Dconfig=$<CONFIG>"
             "-Dctest=${CMAKE_CTEST_COMMAND}"
             "-Dbin_dir=${CMAKE_INSTALL_BINDIR}"
+            "-Dlibcocoa_dir=${libcocoa_DIR}"
             "-Dgenerator=${CMAKE_GENERATOR}"
             "-Dgenerator_platform=${CMAKE_GENERATOR_PLATFORM}"
             "-Dgenerator_toolset=${CMAKE_GENERATOR_TOOLSET}"

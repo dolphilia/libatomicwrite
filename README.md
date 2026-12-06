@@ -1,5 +1,7 @@
 # libatomicwrite
 
+macOS のビルドには、Darwin のファイル操作だけを提供する `libcocoa::darwin_files` が必要です。単体で構成するときは、インストール済みの libcocoa を `CMAKE_PREFIX_PATH` から指定します。
+
 単一ファイルをアトミックに公開する C ライブラリです。macOS、Windows、Linux に対応しています。保存先と同じディレクトリに一時ファイルを作り、データを分割して書き込みます。確定すると完成済みのファイルが最終名で読めるようになります。
 
 ## ビルドとインストール

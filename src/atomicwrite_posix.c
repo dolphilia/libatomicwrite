@@ -19,7 +19,7 @@
 #include <unistd.h>
 
 #ifdef __APPLE__
-#include <sys/attr.h>
+#include <libcocoa/darwin_files.h>
 #else
 #include <linux/fs.h>
 #include <sys/random.h>
@@ -35,8 +35,8 @@
 #define renameat test_renameat
 #define unlinkat test_unlinkat
 #ifdef __APPLE__
-#define fgetattrlist test_fgetattrlist
-#define renameatx_np test_renameatx_np
+#define libcocoa_darwin_require_exclusive_rename test_require_exclusive_rename
+#define libcocoa_darwin_rename_exclusive test_rename_exclusive
 #endif
 #endif
 
@@ -89,7 +89,7 @@ static int check_temporary(const atomicwrite_handle *handle, const char *name)
 #ifdef __APPLE__
 static int create_temporary(atomicwrite_handle *handle, char path[PATH_MAX])
 {
-    if (fcntl(handle->directory, F_GETPATH, path) < 0)
+    if (libcocoa_darwin_fd_path(handle->directory, path, PATH_MAX) < 0)
         return -1;
 
     /* Keep the temporary name distinct even under case folding and normalization. */
@@ -282,15 +282,7 @@ static bool exclusive_unsupported(int error)
 #ifdef __APPLE__
 static atomicwrite_result require_exclusive_rename(int dir)
 {
-    struct attrlist request = {
-        .bitmapcount = ATTR_BIT_MAP_COUNT,
-        .volattr = ATTR_VOL_INFO | ATTR_VOL_CAPABILITIES
-    };
-    struct {
-        uint32_t length;
-        vol_capabilities_attr_t volume;
-    } reply;
-    if (fgetattrlist(dir, &request, &reply, sizeof(reply), 0) < 0) {
+    if (libcocoa_darwin_require_exclusive_rename(dir) < 0) {
         const int error = errno;
         return (atomicwrite_result){
             exclusive_unsupported(error) || error == EINVAL ? ATOMICWRITE_EXCLUSIVE_UNSUPPORTED :
@@ -298,10 +290,6 @@ static atomicwrite_result require_exclusive_rename(int dir)
             error
         };
     }
-    if (reply.length < sizeof(reply) ||
-        !(reply.volume.valid[VOL_CAPABILITIES_INTERFACES] &
-          reply.volume.capabilities[VOL_CAPABILITIES_INTERFACES] & VOL_CAP_INT_RENAME_EXCL))
-        return (atomicwrite_result){ATOMICWRITE_EXCLUSIVE_UNSUPPORTED, ENOTSUP};
     return ok;
 }
 #endif
@@ -312,7 +300,7 @@ static atomicwrite_result publish_exclusive(int dir, const char *from, const cha
     const atomicwrite_result support = require_exclusive_rename(dir);
     if (support.status != ATOMICWRITE_OK)
         return support;
-    const int renamed = renameatx_np(dir, from, dir, to, RENAME_EXCL);
+    const int renamed = libcocoa_darwin_rename_exclusive(dir, from, dir, to);
 #elif defined(ATOMICWRITE_TEST_SYSCALLS)
     const int renamed = test_renameat2(dir, from, dir, to, RENAME_NOREPLACE);
 #elif defined(SYS_renameat2)

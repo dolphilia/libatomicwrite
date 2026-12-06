@@ -9,8 +9,8 @@ int test_fsync(int fd);
 int test_close(int fd);
 int test_renameat(int from_dir, const char *from, int to_dir, const char *to);
 #ifdef __APPLE__
-int test_fgetattrlist(int fd, void *request, void *reply, size_t size, unsigned long options);
-int test_renameatx_np(int from_dir, const char *from, int to_dir, const char *to, unsigned flags);
+int test_require_exclusive_rename(int fd);
+int test_rename_exclusive(int from_dir, const char *from, int to_dir, const char *to);
 #else
 int test_renameat2(int from_dir, const char *from, int to_dir, const char *to, unsigned flags);
 #endif

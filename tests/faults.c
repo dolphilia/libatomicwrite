@@ -16,7 +16,7 @@
 #include <unistd.h>
 
 #ifdef __APPLE__
-#include <sys/attr.h>
+#include <libcocoa/darwin_files.h>
 #else
 #include <linux/fs.h>
 #include <sys/syscall.h>
@@ -93,15 +93,11 @@ int test_close(int fd)
 }
 
 #ifdef __APPLE__
-int test_fgetattrlist(int fd, void *request, void *reply, size_t size, unsigned long options)
+int test_require_exclusive_rename(int fd)
 {
-    if (active == EXCLUSIVE_CAPABILITY_MISSING) {
-        const uint32_t length = (uint32_t)size;
-        memset(reply, 0, size);
-        memcpy(reply, &length, sizeof(length));
-        return 0;
-    }
-    return fgetattrlist(fd, request, reply, size, options);
+    if (active == EXCLUSIVE_CAPABILITY_MISSING)
+        return fail_with(ENOTSUP);
+    return libcocoa_darwin_require_exclusive_rename(fd);
 }
 #endif
 
@@ -114,13 +110,12 @@ int test_renameat(int from_dir, const char *from, int to_dir, const char *to)
 }
 
 #ifdef __APPLE__
-int test_renameatx_np(int from_dir, const char *from, int to_dir, const char *to, unsigned flags)
+int test_rename_exclusive(int from_dir, const char *from, int to_dir, const char *to)
 {
     ++publications;
-    CHECK(flags == RENAME_EXCL);
     if (active == EXCLUSIVE_UNSUPPORTED)
         return fail_with(ENOTSUP);
-    return renameatx_np(from_dir, from, to_dir, to, flags);
+    return libcocoa_darwin_rename_exclusive(from_dir, from, to_dir, to);
 }
 #else
 int test_renameat2(int from_dir, const char *from, int to_dir, const char *to, unsigned flags)

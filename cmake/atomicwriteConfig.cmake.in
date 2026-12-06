@@ -1,4 +1,9 @@
 @PACKAGE_INIT@
 
+if("@atomicwrite_package_needs_libcocoa@" STREQUAL "TRUE")
+    include(CMakeFindDependencyMacro)
+    find_dependency(libcocoa CONFIG)
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/atomicwriteTargets.cmake")
 check_required_components(atomicwrite)
