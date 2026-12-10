@@ -63,6 +63,16 @@ atomicwrite_result atomicwrite_rewrite_prefix(atomicwrite_handle *handle,
                                               const void *data, size_t size);
 
 /*
+ * Give the temporary file the permission bits of the regular file now at the
+ * destination, so that replacing it keeps them. Call before commit. Without a
+ * regular file there, nothing changes. On Windows this does nothing, and the
+ * parent directory's inherited rules still apply. Owner, ACLs and extended
+ * attributes are not copied. A failure reports WRITE_FAILED and leaves the
+ * handle usable.
+ */
+atomicwrite_result atomicwrite_preserve_permissions(atomicwrite_handle *handle);
+
+/*
  * Sync and close the temporary file, then publish it. CREATE_NEW uses one
  * exclusive OS operation and reports CONFLICT if the destination exists, or
  * EXCLUSIVE_UNSUPPORTED if the volume cannot provide exclusive publication.

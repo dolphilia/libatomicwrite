@@ -42,6 +42,7 @@ cmake --install build --config Release --prefix "$PWD/build/install"
 | `atomicwrite_begin` | 保存先とモードを受け取り、一時ファイルを作ります。成功時に呼び出し側がハンドルを所有します。 |
 | `atomicwrite_append` | バイト列を追記します。短い書き込みを処理し、macOS と Linux では `EINTR` を再試行します。 |
 | `atomicwrite_rewrite_prefix` | 書き込み済みの範囲内で先頭を更新します。ファイル長と次の追記位置を保ちます。 |
+| `atomicwrite_preserve_permissions` | 確定前に呼ぶと、保存先にある通常ファイルの権限ビットを一時ファイルへ写します（macOS と Linux）。所有者、ACL、拡張属性は写しません。Windows では何もしません。 |
 | `atomicwrite_commit` | 一時ファイルを同期して閉じ、最終名で公開します。Linux では公開後に親ディレクトリも同期します。 |
 | `atomicwrite_cancel` | 未公開の一時ファイルを片付けます。ハンドルは以後も解放が必要です。 |
 | `atomicwrite_free` | 残りの後処理を行い、ハンドルを解放します。後処理の結果を返します。 |
@@ -69,7 +70,7 @@ WAV の場合は、仮のヘッダーを追記し、PCM をブロックごとに
 Windows の保存先引数は UTF-8 です。ほかのプロセスが削除共有を許可せずに保存先を開いている場合、上書き確定は `ATOMICWRITE_PUBLISH_FAILED` になり、元の内容が残ります。ハンドルを閉じた後、新しい保存処理で再試行できます。削除共有を指定した場合も、上書きの成否は Windows とファイルシステムの名前変更ルールに従います。 [Microsoft の名前変更 API](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-movefileexw) [Microsoft のファイル共有フラグ](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-createfilew)
 
 - **強制終了**。公開前に強制終了した場合、同じディレクトリに一時ファイルが残ることがあります。macOS と Linux では `.atomicwrite-*`、Windows では `AW` と16進数字6桁、拡張子に16進数字3桁を使います。
-- **権限と属性**。公開されるのは新規作成した一時ファイルです。元のファイルの属性は引き継ぎません。macOS と Linux の初期モードは `0600` を基準に `umask` が適用されます。Windows は親ディレクトリからの既定の継承規則でアクセス制御を設定します。
+- **権限と属性**。公開されるのは新規作成した一時ファイルです。元のファイルの属性は引き継ぎません（権限ビットは `atomicwrite_preserve_permissions` で引き継げます）。macOS と Linux の初期モードは `0600` を基準に `umask` が適用されます。Windows は親ディレクトリからの既定の継承規則でアクセス制御を設定します。
 - **シンボリックリンク**。macOS と Linux では、保存先の最終成分がシンボリックリンクなら、上書きモードではリンクの項目そのものが置き換わります。新規作成モードではリンク切れも同名競合です。
 
 ## サンプルと試験

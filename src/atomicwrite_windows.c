@@ -227,6 +227,12 @@ atomicwrite_result atomicwrite_rewrite_prefix(atomicwrite_handle *handle, const 
     return write_bytes(handle, data, size, true);
 }
 
+atomicwrite_result atomicwrite_preserve_permissions(atomicwrite_handle *handle)
+{
+    /* The temporary file already inherits the parent directory's rules. */
+    return handle && handle->writable ? ok : invalid_state;
+}
+
 atomicwrite_result atomicwrite_commit(atomicwrite_handle *handle)
 {
     if (!handle || !handle->writable)

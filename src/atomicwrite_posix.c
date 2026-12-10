@@ -360,6 +360,18 @@ static atomicwrite_result publish(atomicwrite_handle *handle)
     return cleanup;
 }
 
+atomicwrite_result atomicwrite_preserve_permissions(atomicwrite_handle *handle)
+{
+    if (!handle || !handle->writable)
+        return invalid_state;
+    struct stat info;
+    if (fstatat(handle->directory, handle->destination, &info, AT_SYMLINK_NOFOLLOW) < 0)
+        return errno == ENOENT ? ok : system_error(ATOMICWRITE_WRITE_FAILED);
+    if (S_ISREG(info.st_mode) && fchmod(handle->file, info.st_mode & 07777) < 0)
+        return system_error(ATOMICWRITE_WRITE_FAILED);
+    return ok;
+}
+
 atomicwrite_result atomicwrite_commit(atomicwrite_handle *handle)
 {
     if (!handle || !handle->writable)

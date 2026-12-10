@@ -44,6 +44,28 @@ static void replace(void)
     struct stat info;
     CHECK(stat(destination, &info) == 0);
     CHECK((info.st_mode & 0777) == 0600);
+
+    /* Preserving keeps the permission bits of the file being replaced. */
+    CHECK(chmod(destination, 0755) == 0);
+    OK(atomicwrite_begin(destination, ATOMICWRITE_REPLACE, &handle));
+    OK(atomicwrite_preserve_permissions(handle));
+    OK(atomicwrite_append(handle, "kept", 4));
+    OK(atomicwrite_commit(handle));
+    EXPECT(atomicwrite_preserve_permissions(handle), ATOMICWRITE_INVALID_STATE);
+    OK(atomicwrite_free(handle));
+    expect_file(destination, "kept");
+    CHECK(stat(destination, &info) == 0);
+    CHECK((info.st_mode & 0777) == 0755);
+    CHECK(unlink(destination) == 0);
+
+    /* Without a destination there is nothing to preserve. */
+    OK(atomicwrite_begin(destination, ATOMICWRITE_REPLACE, &handle));
+    OK(atomicwrite_preserve_permissions(handle));
+    OK(atomicwrite_commit(handle));
+    OK(atomicwrite_free(handle));
+    CHECK(stat(destination, &info) == 0);
+    CHECK((info.st_mode & 0777) == 0600);
+    EXPECT(atomicwrite_preserve_permissions(NULL), ATOMICWRITE_INVALID_STATE);
     CHECK(unlink(destination) == 0);
 }
 
